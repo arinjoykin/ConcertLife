@@ -29,10 +29,16 @@ class ConcertController extends Controller
             'artist' => 'required|string|max:255',
             'concert_date' => 'required|date',
             'venue' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
+            'description' => 'nullable|string',
+            'price' => 'nullable|numeric|min:0',
             'total_tickets' => 'required|integer|min:1',
+            'genre' => 'nullable|string|max:100',
+            'pushkin_card' => 'nullable|boolean',
         ]);
+
+        $validated['price'] = $validated['price'] ?? 3200;
         $validated['available_tickets'] = $validated['total_tickets'];
+        
         $concert = Concert::create($validated);
         return response()->json($concert, 201);
     }
@@ -44,12 +50,20 @@ class ConcertController extends Controller
             'artist' => 'required|string|max:255',
             'concert_date' => 'required|date',
             'venue' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
+            'description' => 'nullable|string',
+            'price' => 'nullable|numeric|min:0',
             'total_tickets' => 'required|integer|min:1',
+            'genre' => 'nullable|string|max:100',
+            'pushkin_card' => 'nullable|boolean',
         ]);
+
+        if (isset($validated['price'])) {
+            $concert->price = $validated['price'];
+        }
         
         $booked = $concert->bookings()->where('status', 'confirmed')->sum('quantity');
         $validated['available_tickets'] = max(0, $validated['total_tickets'] - $booked);
+        $validated['pushkin_card'] = $request->boolean('pushkin_card');
         
         $concert->update($validated);
         return response()->json($concert);

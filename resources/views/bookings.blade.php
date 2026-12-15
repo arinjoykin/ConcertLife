@@ -10,6 +10,7 @@
                 <th>Концерт</th>
                 <th>Клиент</th>
                 <th>Email</th>
+                <th>Места</th> {{-- НОВАЯ КОЛОНКА --}}
                 <th>Кол-во</th>
                 <th>Сумма</th>
                 <th>Статус</th>
@@ -24,6 +25,14 @@
                     <td>{{ $b->concert->title }}<br><small>{{ $b->concert->artist }}</small></td>
                     <td>{{ $b->customer_name }}<br><small>{{ $b->customer_phone }}</small></td>
                     <td>{{ $b->customer_email }}</td>
+                    <td>
+                        {{-- Вывод ряда и места --}}
+                        @if($b->row && $b->seat)
+                            Ряд {{ $b->row }}, Место {{ $b->seat }}
+                        @else
+                            <small style="color: #888;">—</small>
+                        @endif
+                    </td>
                     <td>{{ $b->quantity }}</td>
                     <td>{{ number_format($b->total_price, 0, '.', ' ') }} ₽</td>
                     <td>
@@ -40,7 +49,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="9" class="empty">Нет бронирований</td></tr>
+                <tr><td colspan="10" class="empty">Нет бронирований</td></tr> {{-- colspan изменили с 9 на 10 --}}
             @endforelse
         </tbody>
     </table>

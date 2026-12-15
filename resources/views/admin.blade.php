@@ -1,8 +1,23 @@
 @extends('layout')
 
 @section('content')
+<h1 class="page-title">Админка</h1>
+
+<div style="display: flex; gap: 10px; margin-bottom: 20px;">
+    <a href="{{ route('admin') }}"
+       class="btn {{ request()->routeIs('admin') ? 'btn-primary' : 'btn-ghost' }}"
+       style="width: auto; flex: none;">
+        Концерты
+    </a>
+    <a href="{{ route('admin.messages') }}"
+       class="btn {{ request()->routeIs('admin.messages') ? 'btn-primary' : 'btn-ghost' }}"
+       style="width: auto; flex: none;">
+        Вопросы
+    </a>
+</div>
+
 <div class="page-head">
-    <h1 class="page-title">Управление концертами</h1>
+    <h2 style="font-size: 24px;">Управление концертами</h2>
     <button class="btn btn-primary js-new-concert">+ Добавить концерт</button>
 </div>
 
@@ -13,9 +28,10 @@
                 <th>ID</th>
                 <th>Название</th>
                 <th>Исполнитель</th>
+                <th>Жанр</th>
+                <th>Пушкинская карта</th>
                 <th>Дата</th>
                 <th>Площадка</th>
-                <th>Цена</th>
                 <th>Билеты</th>
                 <th></th>
             </tr>
@@ -26,9 +42,10 @@
                     <td>#{{ $c->id }}</td>
                     <td>{{ $c->title }}</td>
                     <td>{{ $c->artist }}</td>
+                    <td>{{ $c->genre ?? '—' }}</td>
+                    <td>{{ $c->pushkin_card ? 'Да' : 'Нет' }}</td>
                     <td>{{ $c->concert_date->format('d.m.Y H:i') }}</td>
                     <td>{{ $c->venue }}</td>
-                    <td>{{ number_format($c->price, 0, '.', ' ') }} ₽</td>
                     <td>{{ $c->available_tickets }} / {{ $c->total_tickets }}</td>
                     <td class="actions">
                         <button class="btn btn-ghost js-edit" data-concert="{{ json_encode($c) }}">Изменить</button>
@@ -52,6 +69,23 @@
             <label>Название<input name="title" required></label>
             <label>Исполнитель<input name="artist" required></label>
             
+            <label>Жанр
+                <select name="genre">
+                    <option value="">Не указан</option>
+                    <option value="rock">Рок</option>
+                    <option value="pop">Поп</option>
+                    <option value="electronic">Электроника</option>
+                    <option value="jazz">Джаз</option>
+                    <option value="classic">Классика</option>
+                    <option value="hip-hop">Хип-хоп</option>
+                </select>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" name="pushkin_card" value="1">
+                Пушкинская карта
+            </label>
+            
             <!-- Ограничение на выбор даты в прошлом -->
             <label>Дата и время<input name="concert_date" type="datetime-local" required min="{{ date('Y-m-d\TH:i') }}"></label>
             
@@ -59,7 +93,6 @@
             <label>Описание<textarea name="description" rows="3"></textarea></label>
             
             <div class="form-row">
-                <label>Цена, ₽<input name="price" type="number" min="0" step="1" required></label>
                 <label>Всего билетов<input name="total_tickets" type="number" min="1" required></label>
             </div>
             

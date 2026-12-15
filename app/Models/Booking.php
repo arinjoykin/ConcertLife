@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Booking extends Model {
     protected $fillable = [
         'concert_id', 'customer_name', 'customer_email', 
-        'customer_phone', 'quantity', 'total_price', 'status'
+        'customer_phone', 'quantity', 'total_price', 'status', 'row','seat'
     ];
     
     public function concert(): BelongsTo {

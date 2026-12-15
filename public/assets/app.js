@@ -35,57 +35,7 @@ document.querySelectorAll('[data-close]').forEach(el => {
     });
 });
 
-let currentConcert = null;
-document.addEventListener('click', async (e) => {
-    if (e.target.classList.contains('js-book')) {
-        const card = e.target.closest('.concert-card');
-        const id = parseInt(card.dataset.id);
-        try {
-            const concerts = await api.get('/api/concerts');
-            currentConcert = concerts.find(c => c.id === id);
-            
-            const form = document.getElementById('bookForm');
-            form.reset();
-            form.concert_id.value = currentConcert.id;
-            
-            // Ограничиваем максимальное количество билетов
-            form.quantity.max = currentConcert.available_tickets;
-            form.quantity.value = 1;
-            
-            document.getElementById('modalTitle').textContent = currentConcert.title;
-            updateTotal();
-            openModal('bookModal');
-        } catch (err) { toast(err.message, true); }
-    }
-});
-
-const bookForm = document.getElementById('bookForm');
-if (bookForm) {
-    // Блокируем ввод больше максимума
-    bookForm.quantity.addEventListener('input', function() {
-        if (parseInt(this.value) > parseInt(this.max)) this.value = this.max;
-        updateTotal();
-    });
-    
-    bookForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const payload = Object.fromEntries(new FormData(bookForm).entries());
-        try {
-            await api.post('/api/bookings', payload);
-            toast('Бронирование успешно создано!');
-            closeModal('bookModal');
-            setTimeout(() => window.location.reload(), 1000);
-        } catch (err) { toast(err.message, true); }
-    });
-}
-
-function updateTotal() {
-    if (!currentConcert) return;
-    const qty = parseInt(bookForm.quantity.value) || 1;
-    const total = qty * parseFloat(currentConcert.price);
-    document.getElementById('totalPrice').textContent = total.toLocaleString('ru-RU') + ' ₽';
-}
-
+// --- Отмена и удаление броней (в разделе "Бронирования") ---
 document.addEventListener('click', async (e) => {
     if (e.target.classList.contains('js-cancel')) {
         if (!confirm('Отменить бронирование?')) return;
@@ -97,34 +47,71 @@ document.addEventListener('click', async (e) => {
     }
 });
 
+// --- Админка: концерты ---
 const concertForm = document.getElementById('concertForm');
 if (concertForm) {
     document.querySelector('.js-new-concert').addEventListener('click', () => {
-        concertForm.reset(); concertForm.id.value = ''; document.getElementById('concertModalTitle').textContent = 'Новый концерт'; openModal('concertModal');
+        concertForm.reset();
+        concertForm.id.value = '';
+        document.getElementById('concertModalTitle').textContent = 'Новый концерт';
+        openModal('concertModal');
     });
+
     document.querySelectorAll('.js-edit').forEach(btn => {
         btn.addEventListener('click', () => {
             const concert = JSON.parse(btn.dataset.concert);
-            concertForm.id.value = concert.id; concertForm.title.value = concert.title; concertForm.artist.value = concert.artist;
-            const dt = new Date(concert.concert_date); dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset()); concertForm.concert_date.value = dt.toISOString().slice(0, 16);
-            concertForm.venue.value = concert.venue; concertForm.description.value = concert.description || ''; concertForm.price.value = concert.price; concertForm.total_tickets.value = concert.total_tickets;
-            document.getElementById('concertModalTitle').textContent = 'Редактировать концерт'; openModal('concertModal');
+            concertForm.id.value = concert.id;
+            concertForm.title.value = concert.title;
+            concertForm.artist.value = concert.artist;
+            concertForm.genre.value = concert.genre || '';
+            concertForm.pushkin_card.checked = !!concert.pushkin_card;
+
+            const dt = new Date(concert.concert_date);
+            dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
+            concertForm.concert_date.value = dt.toISOString().slice(0, 16);
+
+            concertForm.venue.value = concert.venue;
+            concertForm.description.value = concert.description || '';
+            concertForm.total_tickets.value = concert.total_tickets;
+
+            document.getElementById('concertModalTitle').textContent = 'Редактировать концерт';
+            openModal('concertModal');
         });
     });
+
     concertForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const payload = Object.fromEntries(new FormData(concertForm).entries());
+
+        // Чекбокс pushkin_card в FormData попадает только если отмечен
+        payload.pushkin_card = concertForm.pushkin_card.checked ? 1 : 0;
+
         const id = payload.id;
         try {
-            if (id) { await api.put(`/api/concerts/${id}`, payload); toast('Концерт обновлен'); }
-            else { await api.post('/api/concerts', payload); toast('Концерт добавлен'); }
-            closeModal('concertModal'); setTimeout(() => window.location.reload(), 800);
-        } catch (err) { toast(err.message, true); }
+            if (id) {
+                await api.put(`/api/concerts/${id}`, payload);
+                toast('Концерт обновлен');
+            } else {
+                await api.post('/api/concerts', payload);
+                toast('Концерт добавлен');
+            }
+            closeModal('concertModal');
+            setTimeout(() => window.location.reload(), 800);
+        } catch (err) {
+            toast(err.message, true);
+        }
     });
+
     document.querySelectorAll('.js-delete-concert').forEach(btn => {
         btn.addEventListener('click', async () => {
             if (!confirm('Удалить концерт и все его брони?')) return;
-            try { await api.del(`/api/concerts/${btn.dataset.id}`); toast('Концерт удален'); setTimeout(() => window.location.reload(), 800); } catch (err) { toast(err.message, true); }
+            try {
+                await api.del(`/api/concerts/${btn.dataset.id}`);
+                toast('Концерт удален');
+                setTimeout(() => window.location.reload(), 800);
+            } catch (err) {
+                toast(err.message, true);
+            }
         });
     });
 }
