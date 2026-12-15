@@ -107,7 +107,7 @@
 <!-- Модалка добавления/редактирования концерта -->
 <div class="modal" id="concertModal" hidden>
     <div class="modal-backdrop" data-close></div>
-    <div class="modal-dialog">
+    <div class="modal-dialog" style="max-width: 560px; width: 95%; max-height: 90vh; overflow-y: auto; overflow-x: hidden; box-sizing: border-box;">
         <button class="modal-close" data-close>×</button>
         <h2 id="concertModalTitle">Новый концерт</h2>
         <form id="concertForm" class="form">
@@ -147,6 +147,22 @@
             
             <label>Площадка<input name="venue" required></label>
             <label>Описание<textarea name="description" rows="3"></textarea></label>
+
+            <label>Фоновая картинка (URL)
+                <input name="image" type="url" placeholder="https://example.com/image.jpg">
+            </label>
+
+            {{-- Цены по рядам (8 рядов) --}}
+            <div>
+                <label style="font-weight: 600; display: block; margin-bottom: 6px;">Цены по рядам (8 рядов):</label>
+                <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
+                    @for($r = 1; $r <= 8; $r++)
+                        <label style="font-size: 12px; min-width: 0;">Ряд {{ $r }}
+                            <input name="row_price_{{ $r }}" type="number" min="0" placeholder="3200" style="width: 100%; box-sizing: border-box;">
+                        </label>
+                    @endfor
+                </div>
+            </div>
             
             <div class="form-row">
                 <label>Всего билетов<input name="total_tickets" type="number" min="1" required></label>

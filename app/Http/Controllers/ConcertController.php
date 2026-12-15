@@ -10,8 +10,6 @@ class ConcertController extends Controller
 {
     public function index()
     {
-        $today = now()->startOfDay();
-
         $concerts = Concert::orderBy('concert_date')->get()->filter(function ($c) {
             return $c->concert_date && Carbon::parse($c->concert_date)->startOfDay()->greaterThanOrEqualTo(now()->startOfDay());
         })->values();
@@ -55,11 +53,18 @@ class ConcertController extends Controller
             'concert_date' => 'required|date',
             'venue' => 'required|string|max:255',
             'description' => 'nullable|string',
+            'image' => 'nullable|string|max:500',
             'price' => 'nullable|numeric|min:0',
+            'prices' => 'nullable|string',
             'total_tickets' => 'required|integer|min:1',
         ]);
 
-        $validated['price'] = $validated['price'] ?? 3200;
+        if (isset($validated['prices'])) {
+            $pricesArray = array_map('intval', array_filter(array_map('trim', explode(',', $validated['prices'])), fn($v) => $v !== ''));
+            $validated['prices'] = count($pricesArray) ? $pricesArray : null;
+        }
+
+        $validated['price'] = $validated['price'] ?? (isset($validated['prices'][0]) ? $validated['prices'][0] : 3200);
         $validated['pushkin_card'] = $request->boolean('pushkin_card');
         $validated['age_limit'] = $validated['age_limit'] ?? '0+';
         $validated['available_tickets'] = $validated['total_tickets'];
@@ -79,9 +84,16 @@ class ConcertController extends Controller
             'concert_date' => 'required|date',
             'venue' => 'required|string|max:255',
             'description' => 'nullable|string',
+            'image' => 'nullable|string|max:500',
             'price' => 'nullable|numeric|min:0',
+            'prices' => 'nullable|string',
             'total_tickets' => 'required|integer|min:1',
         ]);
+
+        if (isset($validated['prices'])) {
+            $pricesArray = array_map('intval', array_filter(array_map('trim', explode(',', $validated['prices'])), fn($v) => $v !== ''));
+            $validated['prices'] = count($pricesArray) ? $pricesArray : null;
+        }
 
         if (!isset($validated['price'])) {
             unset($validated['price']);

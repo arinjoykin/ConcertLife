@@ -77,7 +77,7 @@ Route::get('/login', function () {
 })->name('admin.login');
 
 Route::post('/login', function (Request $request) {
-    if ($request->password === 'admin123') {
+    if ($request->password === '123') {
         session(['is_admin' => true]);
         return redirect()->route('admin');
     }
@@ -140,6 +140,11 @@ Route::prefix('api')->group(function () {
 
         $concert = Concert::findOrFail($request->concert_id);
 
+        // Проверка, что билетов хватает
+        if ($concert->available_tickets < count($request->seats)) {
+            return response()->json(['error' => 'Недостаточно доступных билетов'], 422);
+        }
+
         foreach ($request->seats as $s) {
             $exists = Booking::where('concert_id', $concert->id)
                 ->where('row', $s['row'])
@@ -168,6 +173,9 @@ Route::prefix('api')->group(function () {
                 'seat' => $s['seat'],
             ]);
         }
+
+        // Уменьшаем счётчик доступных билетов на количество забронированных мест
+        $concert->decrement('available_tickets', count($request->seats));
 
         return response()->json(['success' => true, 'bookings' => $created]);
     })->name('api.bookings.store');

@@ -35,7 +35,7 @@ document.querySelectorAll('[data-close]').forEach(el => {
     });
 });
 
-// --- Отмена и удаление броней (в разделе "Бронирования") ---
+// --- Отмена и удаление броней ---
 document.addEventListener('click', async (e) => {
     if (e.target.classList.contains('js-cancel')) {
         if (!confirm('Отменить бронирование?')) return;
@@ -50,10 +50,16 @@ document.addEventListener('click', async (e) => {
 // --- Админка: концерты ---
 const concertForm = document.getElementById('concertForm');
 if (concertForm) {
+    const defaultPrices = [3200, 3500, 3700, 4000, 4300, 4700, 5100, 5500, 5900, 6300];
+
     document.querySelector('.js-new-concert').addEventListener('click', () => {
         concertForm.reset();
         concertForm.id.value = '';
         concertForm.age_limit.value = '0+';
+        for (let r = 1; r <= 8; r++) {
+            const input = concertForm[`row_price_${r}`];
+            if (input) input.value = '';
+        }
         document.getElementById('concertModalTitle').textContent = 'Новый концерт';
         openModal('concertModal');
     });
@@ -74,7 +80,19 @@ if (concertForm) {
 
             concertForm.venue.value = concert.venue;
             concertForm.description.value = concert.description || '';
+            concertForm.image.value = concert.image || '';
             concertForm.total_tickets.value = concert.total_tickets;
+
+            const existingPrices = Array.isArray(concert.prices) && concert.prices.length
+                ? concert.prices
+                : defaultPrices;
+
+            for (let r = 1; r <= 8; r++) {
+                const input = concertForm[`row_price_${r}`];
+                if (input) {
+                    input.value = existingPrices[r - 1] ?? existingPrices[existingPrices.length - 1] ?? '';
+                }
+            }
 
             document.getElementById('concertModalTitle').textContent = 'Редактировать концерт';
             openModal('concertModal');
@@ -87,6 +105,19 @@ if (concertForm) {
 
         payload.pushkin_card = concertForm.pushkin_card.checked ? 1 : 0;
         payload.age_limit = concertForm.age_limit.value || '0+';
+
+        // Собираем 8 цен в строку через запятую
+        const rowPrices = [];
+        for (let r = 1; r <= 8; r++) {
+            const val = concertForm[`row_price_${r}`]?.value.trim();
+            if (val !== '') rowPrices.push(parseInt(val));
+        }
+        payload.prices = rowPrices.length ? rowPrices.join(', ') : '';
+
+        // Удаляем поля row_price_* из payload, чтобы не мешали
+        for (let r = 1; r <= 8; r++) {
+            delete payload[`row_price_${r}`];
+        }
 
         const id = payload.id;
         try {

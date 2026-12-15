@@ -9,20 +9,17 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-    public function up(): void
+    public function up()
     {
         Schema::table('concerts', function (Blueprint $table) {
-            //
+            $table->string('image', 500)->nullable()->after('description');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
+    public function down()
     {
         Schema::table('concerts', function (Blueprint $table) {
-            //
+            $table->dropColumn('image');
         });
     }
 };

@@ -33,8 +33,18 @@
             $date = $c->concert_date;
             $soldOut = $c->available_tickets <= 0;
             $progress = $c->total_tickets > 0 ? round($c->available_tickets / $c->total_tickets * 100) : 0;
+
+            $priceList = is_array($c->prices) && count($c->prices)
+                ? $c->prices
+                : [3200, 3500, 3700, 4000, 4300, 4700, 5100, 5500, 5900, 6300];
+            $minPrice = min($priceList);
         @endphp
-        <article class="card concert-card" data-id="{{ $c->id }}" data-genre="{{ $c->genre }}" data-pushkin="{{ $c->pushkin_card ? '1' : '0' }}">
+        <article class="card concert-card"
+                 data-id="{{ $c->id }}"
+                 data-genre="{{ $c->genre }}"
+                 data-pushkin="{{ $c->pushkin_card ? '1' : '0' }}"
+                 data-prices="{{ json_encode($priceList) }}"
+                 style="@if($c->image) background-image: linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.85)), url('{{ $c->image }}'); background-size: cover; background-position: center; @endif">
             <div class="card-date">
                 <span class="day">{{ $date->format('d') }}</span>
                 <span class="month">{{ strtoupper($date->format('M')) }}</span>
@@ -71,7 +81,7 @@
                     <div class="tickets-progress"><div style="width: {{ $progress }}%"></div></div>
                     <div class="tickets-info">
                         <span>{{ $c->available_tickets }} / {{ $c->total_tickets }} мест</span>
-                        <span class="price">от 3 200 ₽</span>
+                        <span class="price">от {{ number_format($minPrice, 0, '.', ' ') }} ₽</span>
                     </div>
                 </div>
 
@@ -197,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Бронирование ---
     const rows = 8;
     const seatsPerRow = 12;
-    const prices = [3200, 3500, 3700, 4000, 4300, 4700, 5100, 5500, 5900, 6300];
+    const defaultPrices = [3200, 3500, 3700, 4000, 4300, 4700, 5100, 5500, 5900, 6300];
 
     let selectedSeats = [];
 
@@ -206,6 +216,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const card = e.target.closest('.concert-card');
             const concertId = card.dataset.id;
             const title = card.querySelector('.card-title').textContent;
+
+            const prices = JSON.parse(card.dataset.prices || '[]');
+            const effectivePrices = (Array.isArray(prices) && prices.length) ? prices : defaultPrices;
 
             concertIdInput.value = concertId;
             modalTitle.textContent = 'Бронирование: ' + title;
@@ -219,7 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const res = await fetch(`/api/concerts/${concertId}/booked-seats`);
                 const booked = await res.json();
-                renderGrid(booked);
+                renderGrid(booked, effectivePrices);
             } catch (err) {
                 console.error('Ошибка загрузки мест:', err);
                 grid.innerHTML = '<p style="color:#f66;">Не удалось загрузить схему</p>';
@@ -229,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    function renderGrid(booked) {
+    function renderGrid(booked, prices) {
         grid.innerHTML = '';
         const bookedSet = new Set(booked.map(b => `${b.row}-${b.seat}`));
 
