@@ -12,7 +12,51 @@ use App\Models\SupportMessage;
 Route::get('/', [ConcertController::class, 'index'])->name('home');
 Route::get('/bookings', [BookingController::class, 'index'])->name('bookings');
 
-// Помощь / FAQ
+// --- Возврат билетов ---
+Route::get('/refund', fn() => view('refund'))->name('refund');
+
+Route::post('/refund', function (Request $request) {
+    $request->validate([
+        'order_id' => 'required|string',
+        'contact'  => 'required|string',
+    ]);
+
+    $orderId = ltrim(trim($request->order_id), '#');
+    $contact = trim($request->contact);
+    $phoneClean = preg_replace('/\D+/', '', $contact);
+
+    $booking = Booking::where('id', $orderId)
+        ->where(function ($q) use ($contact, $phoneClean) {
+            $q->whereRaw('LOWER(customer_email) = ?', [strtolower($contact)])
+              ->orWhere('customer_phone', $contact)
+              ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(customer_phone, ' ', ''), '-', ''), '(', ''), ')', '') LIKE ?", ['%' . $phoneClean . '%']);
+        })
+        ->first();
+
+    if (!$booking) {
+        return back()->withErrors(['order_id' => 'Заказ не найден'])->withInput();
+    }
+
+    if ($booking->status === 'cancelled') {
+        return back()->withErrors(['order_id' => 'Заказ уже отменён'])->withInput();
+    }
+
+    // Нельзя вернуть билет на прошедший концерт (архив)
+    if (!$booking->concert || \Carbon\Carbon::parse($booking->concert->concert_date)->lessThan(now()->startOfDay())) {
+        return back()->withErrors(['order_id' => 'Возврат билета на прошедшее мероприятие невозможен'])->withInput();
+    }
+
+    \Illuminate\Support\Facades\DB::transaction(function () use ($booking) {
+        $booking->update(['status' => 'cancelled']);
+        if ($booking->concert) {
+            $booking->concert->increment('available_tickets', $booking->quantity);
+        }
+    });
+
+    return back()->with('success', 'Возврат оформлен. Место освобождено. Деньги вернутся в течение 24 часов.');
+})->name('refund.submit');
+
+// --- Помощь / FAQ ---
 Route::get('/help', function () {
     return view('help');
 })->name('help');
@@ -53,6 +97,17 @@ Route::middleware('admin')->group(function () {
         $messages = SupportMessage::latest()->get();
         return view('admin-messages', compact('messages'));
     })->name('admin.messages');
+
+    Route::post('/admin/messages/{message}/reply', function (Request $request, SupportMessage $message) {
+        $request->validate(['reply' => 'required|string']);
+
+        $message->update([
+            'reply' => $request->reply,
+            'status' => 'answered',
+        ]);
+
+        return response()->json(['success' => true]);
+    })->name('admin.messages.reply');
 });
 
 // --- API ---

@@ -9,7 +9,7 @@ class Concert extends Model
 {
     protected $fillable = [
         'title', 'artist', 'genre', 'pushkin_card', 'concert_date', 'venue', 
-        'description', 'price', 'total_tickets', 'available_tickets',
+        'description', 'price', 'total_tickets', 'available_tickets', 'age_limit'
     ];
 
     protected $casts = ['concert_date' => 'datetime'];

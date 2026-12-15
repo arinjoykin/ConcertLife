@@ -21,40 +21,87 @@
     <button class="btn btn-primary js-new-concert">+ Добавить концерт</button>
 </div>
 
-<div class="table-wrap">
-    <table class="table">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Название</th>
-                <th>Исполнитель</th>
-                <th>Жанр</th>
-                <th>Пушкинская карта</th>
-                <th>Дата</th>
-                <th>Площадка</th>
-                <th>Билеты</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($concerts as $c)
+{{-- Вкладки концертов --}}
+<div style="display: flex; gap: 10px; margin-bottom: 20px;">
+    <button type="button" id="concertTabActive" class="btn btn-primary" style="width: auto; flex: none;">Актуальные</button>
+    <button type="button" id="concertTabArchive" class="btn btn-ghost" style="width: auto; flex: none;">Архивные</button>
+</div>
+
+{{-- АКТУАЛЬНЫЕ --}}
+<div id="concertPanelActive">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
                 <tr>
-                    <td>#{{ $c->id }}</td>
-                    <td>{{ $c->title }}</td>
-                    <td>{{ $c->artist }}</td>
-                    <td>{{ $c->genre ?? '—' }}</td>
-                    <td>{{ $c->pushkin_card ? 'Да' : 'Нет' }}</td>
-                    <td>{{ $c->concert_date->format('d.m.Y H:i') }}</td>
-                    <td>{{ $c->venue }}</td>
-                    <td>{{ $c->available_tickets }} / {{ $c->total_tickets }}</td>
-                    <td class="actions">
-                        <button class="btn btn-ghost js-edit" data-concert="{{ json_encode($c) }}">Изменить</button>
-                        <button class="btn btn-danger js-delete-concert" data-id="{{ $c->id }}">Удалить</button>
-                    </td>
+                    <th>ID</th>
+                    <th>Название</th>
+                    <th>Исполнитель</th>
+                    <th>Жанр</th>
+                    <th>Пушкинская карта</th>
+                    <th>Возраст</th>
+                    <th>Дата</th>
+                    <th>Площадка</th>
+                    <th>Билеты</th>
+                    <th></th>
                 </tr>
-            @endforeach
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @forelse($active as $c)
+                    <tr>
+                        <td>#{{ $c->id }}</td>
+                        <td>{{ $c->title }}</td>
+                        <td>{{ $c->artist }}</td>
+                        <td>{{ $c->genre ?? '—' }}</td>
+                        <td>{{ $c->pushkin_card ? 'Да' : 'Нет' }}</td>
+                        <td>{{ $c->age_limit ?? '0+' }}</td>
+                        <td>{{ $c->concert_date->format('d.m.Y H:i') }}</td>
+                        <td>{{ $c->venue }}</td>
+                        <td>{{ $c->available_tickets }} / {{ $c->total_tickets }}</td>
+                        <td class="actions">
+                            <button class="btn btn-ghost js-edit" data-concert="{{ json_encode($c) }}">Изменить</button>
+                            <button class="btn btn-danger js-delete-concert" data-id="{{ $c->id }}">Удалить</button>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="10" class="empty">Нет актуальных концертов</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{-- АРХИВНЫЕ --}}
+<div id="concertPanelArchive" style="display: none;">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Название</th>
+                    <th>Исполнитель</th>
+                    <th>Дата</th>
+                    <th>Площадка</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($archive as $c)
+                    <tr>
+                        <td>#{{ $c->id }}</td>
+                        <td>{{ $c->title }}</td>
+                        <td>{{ $c->artist }}</td>
+                        <td>{{ $c->concert_date->format('d.m.Y H:i') }}</td>
+                        <td>{{ $c->venue }}</td>
+                        <td class="actions">
+                            <button class="btn btn-danger js-delete-concert" data-id="{{ $c->id }}">Удалить</button>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="empty">Нет архивных концертов</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <!-- Модалка добавления/редактирования концерта -->
@@ -81,12 +128,21 @@
                 </select>
             </label>
 
+            <label>Возрастное ограничение
+                <select name="age_limit">
+                    <option value="0+">0+</option>
+                    <option value="6+">6+</option>
+                    <option value="12+">12+</option>
+                    <option value="16+">16+</option>
+                    <option value="18+">18+</option>
+                </select>
+            </label>
+
             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                 <input type="checkbox" name="pushkin_card" value="1">
                 Пушкинская карта
             </label>
             
-            <!-- Ограничение на выбор даты в прошлом -->
             <label>Дата и время<input name="concert_date" type="datetime-local" required min="{{ date('Y-m-d\TH:i') }}"></label>
             
             <label>Площадка<input name="venue" required></label>
@@ -100,4 +156,27 @@
         </form>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const tabActive = document.getElementById('concertTabActive');
+    const tabArchive = document.getElementById('concertTabArchive');
+    const panelActive = document.getElementById('concertPanelActive');
+    const panelArchive = document.getElementById('concertPanelArchive');
+
+    tabActive.addEventListener('click', () => {
+        panelActive.style.display = '';
+        panelArchive.style.display = 'none';
+        tabActive.className = 'btn btn-primary';
+        tabArchive.className = 'btn btn-ghost';
+    });
+
+    tabArchive.addEventListener('click', () => {
+        panelActive.style.display = 'none';
+        panelArchive.style.display = '';
+        tabActive.className = 'btn btn-ghost';
+        tabArchive.className = 'btn btn-primary';
+    });
+});
+</script>
 @endsection

@@ -53,6 +53,7 @@ if (concertForm) {
     document.querySelector('.js-new-concert').addEventListener('click', () => {
         concertForm.reset();
         concertForm.id.value = '';
+        concertForm.age_limit.value = '0+';
         document.getElementById('concertModalTitle').textContent = 'Новый концерт';
         openModal('concertModal');
     });
@@ -64,6 +65,7 @@ if (concertForm) {
             concertForm.title.value = concert.title;
             concertForm.artist.value = concert.artist;
             concertForm.genre.value = concert.genre || '';
+            concertForm.age_limit.value = concert.age_limit || '0+';
             concertForm.pushkin_card.checked = !!concert.pushkin_card;
 
             const dt = new Date(concert.concert_date);
@@ -83,8 +85,8 @@ if (concertForm) {
         e.preventDefault();
         const payload = Object.fromEntries(new FormData(concertForm).entries());
 
-        // Чекбокс pushkin_card в FormData попадает только если отмечен
         payload.pushkin_card = concertForm.pushkin_card.checked ? 1 : 0;
+        payload.age_limit = concertForm.age_limit.value || '0+';
 
         const id = payload.id;
         try {

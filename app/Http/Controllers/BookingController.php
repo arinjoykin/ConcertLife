@@ -6,28 +6,48 @@ use App\Models\Booking;
 use App\Models\Concert;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class BookingController extends Controller
 {
     public function index()
     {
         $bookings = Booking::with('concert')->orderByDesc('created_at')->get();
-        return view('bookings', compact('bookings'));
+        $today = now()->startOfDay(); // сегодня 00:00
+
+        // Предстоящие: подтверждённые и дата концерта >= сегодня (по календарной дате)
+        $upcoming = $bookings->filter(function ($b) use ($today) {
+            if ($b->status !== 'confirmed') return false;
+            if (!$b->concert || !$b->concert->concert_date) return false;
+
+            $concertDate = Carbon::parse($b->concert->concert_date)->startOfDay();
+            return $concertDate->greaterThanOrEqualTo($today);
+        });
+
+        // Архивные: отменённые ИЛИ дата концерта < сегодня
+        $archive = $bookings->filter(function ($b) use ($today) {
+            if ($b->status !== 'confirmed') return true;
+            if (!$b->concert || !$b->concert->concert_date) return true;
+
+            $concertDate = Carbon::parse($b->concert->concert_date)->startOfDay();
+            return $concertDate->lessThan($today);
+        });
+
+        return view('bookings', compact('upcoming', 'archive'));
     }
 
     public function apiStore(Request $request)
     {
         $validated = $request->validate([
             'concert_id' => 'required|exists:concerts,id',
-            'name' => 'required|min:2|string', // Минимум 2 буквы
+            'name' => 'required|min:2|string',
             'email' => 'required|email',
-            'phone' => 'required|regex:/^([0-9\s\-\+\(\)]*)$/|min:10', // Только цифры и символы, минимум 10
+            'phone' => 'required|regex:/^([0-9\s\-\+\(\)]*)$/|min:10',
             'quantity' => 'required|integer|min:1',
         ]);
 
         $concert = Concert::findOrFail($validated['concert_id']);
 
-        // Проверка на неограниченное количество
         if ($validated['quantity'] > $concert->available_tickets) {
             return response()->json(['error' => 'Вы пытаетесь купить больше билетов, чем есть в наличии'], 400);
         }

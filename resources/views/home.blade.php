@@ -21,6 +21,10 @@
     <button id="pushkinFilter" type="button" style="padding: 10px 16px; border-radius: 8px; border: 1px solid #333; background: #1a1a1a; color: #fff; cursor: pointer; transition: background 0.2s;">
         Пушкинская карта
     </button>
+
+    <button id="favFilter" type="button" style="padding: 10px 16px; border-radius: 8px; border: 1px solid #333; background: #1a1a1a; color: #fff; cursor: pointer; transition: background 0.2s;">
+        ★ Избранное
+    </button>
 </div>
 
 <div class="grid concerts-grid">
@@ -34,9 +38,22 @@
             <div class="card-date">
                 <span class="day">{{ $date->format('d') }}</span>
                 <span class="month">{{ strtoupper($date->format('M')) }}</span>
+                <span class="year" style="font-size: 10px; opacity: 0.7; display: block;">{{ $date->format('Y') }}</span>
             </div>
             <div class="card-body">
-                <h3 class="card-title">{{ $c->title }}</h3>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                    <h3 class="card-title" style="margin: 0;">{{ $c->title }}</h3>
+                    <div style="display: flex; align-items: center; gap: 6px; flex: none;">
+                        <span style="display:inline-block; padding:2px 6px; border-radius:4px; background:#333; color:#fff; font-size:11px; font-weight:700;">
+                            {{ $c->age_limit ?? '0+' }}
+                        </span>
+                        <button type="button" class="fav-btn" data-id="{{ $c->id }}" title="В избранное"
+                                style="background:none; border:none; cursor:pointer; font-size:22px; color:#f5a623; line-height:1;">
+                            ☆
+                        </button>
+                    </div>
+                </div>
+
                 <p class="card-artist">{{ $c->artist }}</p>
 
                 @if($c->pushkin_card)
@@ -117,27 +134,63 @@ document.addEventListener('DOMContentLoaded', () => {
     const concertIdInput = bookForm.querySelector('input[name="concert_id"]');
     const modalTitle = document.getElementById('modalTitle');
 
+    // --- Избранное ---
+    const favBtns = document.querySelectorAll('.fav-btn');
+    let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+
+    favBtns.forEach(btn => {
+        const id = btn.dataset.id;
+        if (favorites.includes(id)) {
+            btn.textContent = '★';
+        }
+        btn.addEventListener('click', () => {
+            if (favorites.includes(id)) {
+                favorites = favorites.filter(f => f !== id);
+                btn.textContent = '☆';
+            } else {
+                favorites.push(id);
+                btn.textContent = '★';
+            }
+            localStorage.setItem('favorites', JSON.stringify(favorites));
+        });
+    });
+
     // --- Фильтрация ---
     const genreFilter = document.getElementById('genreFilter');
     const pushkinFilter = document.getElementById('pushkinFilter');
+    const favFilter = document.getElementById('favFilter');
     let pushkinActive = false;
+    let favActive = false;
 
     function applyFilters() {
         const genre = genreFilter.value;
         document.querySelectorAll('.concert-card').forEach(card => {
             const cardGenre = card.dataset.genre || '';
             const cardPushkin = card.dataset.pushkin === '1';
+            const cardId = card.dataset.id;
+            const isFav = favorites.includes(cardId);
+
             const matchGenre = !genre || cardGenre === genre;
             const matchPushkin = !pushkinActive || cardPushkin;
-            card.style.display = (matchGenre && matchPushkin) ? '' : 'none';
+            const matchFav = !favActive || isFav;
+
+            card.style.display = (matchGenre && matchPushkin && matchFav) ? '' : 'none';
         });
     }
 
     genreFilter.addEventListener('change', applyFilters);
+
     pushkinFilter.addEventListener('click', () => {
         pushkinActive = !pushkinActive;
         pushkinFilter.style.background = pushkinActive ? '#f5a623' : '#1a1a1a';
         pushkinFilter.style.color = pushkinActive ? '#000' : '#fff';
+        applyFilters();
+    });
+
+    favFilter.addEventListener('click', () => {
+        favActive = !favActive;
+        favFilter.style.background = favActive ? '#f5a623' : '#1a1a1a';
+        favFilter.style.color = favActive ? '#000' : '#fff';
         applyFilters();
     });
 
